@@ -16,7 +16,7 @@ class BookingController extends Controller
     /**
      * Daftar reservasi studio
      *
-     * Menampilkan daftar reservasi studio dengan relasi user dan room serta paginasi.
+     * Menampilkan daftar reservasi studio dengan relasi user dan room serta paginasi. Dapat diakses oleh admin dan customer.
      */
     public function index(): AnonymousResourceCollection
     {
@@ -28,7 +28,7 @@ class BookingController extends Controller
     /**
      * Detail reservasi studio
      *
-     * Menampilkan detail satu reservasi berdasarkan ID.
+     * Menampilkan detail satu reservasi berdasarkan ID. Dapat diakses oleh admin dan customer.
      */
     public function show(Booking $booking): BookingResource
     {
@@ -40,12 +40,11 @@ class BookingController extends Controller
     /**
      * Buat reservasi studio
      *
-     * Menambahkan data reservasi studio baru.
+     * Menambahkan data reservasi studio baru. Dapat diakses oleh customer.
      */
     public function store(StoreBookingRequest $request): JsonResponse
     {
-        $booking = Booking::create($request->validated());
-        $booking->load(['user', 'room']);
+        $booking = Booking::create($request->validated());$booking->load(['user', 'room']);
 
         return (new BookingResource($booking))
             ->response()
@@ -55,12 +54,11 @@ class BookingController extends Controller
     /**
      * Perbarui reservasi studio
      *
-     * Mengubah data reservasi (PUT wajib lengkap, PATCH boleh sebagian).
+     * Mengubah data reservasi (PUT wajib lengkap, PATCH boleh sebagian). Dapat diakses oleh admin dan customer.
      */
-    public function update(UpdateBookingRequest $request, Booking $booking): BookingResource
+    public function update(UpdateBookingRequest $request, Booking$booking): BookingResource
     {
-        $booking->update($request->validated());
-        $booking->load(['user', 'room']);
+        $booking->update($request->validated());$booking->load(['user', 'room']);
 
         return new BookingResource($booking);
     }
@@ -68,12 +66,48 @@ class BookingController extends Controller
     /**
      * Hapus reservasi studio
      *
-     * Menghapus data reservasi berdasarkan ID.
+     * Menghapus data reservasi berdasarkan ID. Hanya dapat diakses oleh admin.
      */
     public function destroy(Booking $booking): Response
     {
         $booking->delete();
 
         return response()->noContent();
+    }
+
+    /**
+     * Batalkan reservasi studio
+     *
+     * Membatalkan jadwal booking studio yang belum selesai atau belum dibatalkan. Dapat diakses oleh admin dan customer.
+     */
+    public function cancel(Booking $booking): BookingResource|JsonResponse
+    {
+        if (in_array($booking->status, ['completed', 'cancelled'], true)) {
+            return response()->json([
+                'message' => 'Booking yang sudah selesai atau dibatalkan tidak dapat dibatalkan lagi.',
+            ], 422);
+        }
+
+        $booking->update(['status' => 'cancelled']);$booking->load(['user', 'room']);
+
+        return new BookingResource($booking);
+    }
+
+    /**
+     * Selesaikan reservasi studio
+     *
+     * Menandai sesi sewa studio sudah selesai. Hanya dapat diakses oleh admin.
+     */
+    public function complete(Booking $booking): BookingResource|JsonResponse
+    {
+        if ($booking->status === 'cancelled') {
+            return response()->json([
+                'message' => 'Booking yang sudah dibatalkan tidak dapat ditandai selesai.',
+            ], 422);
+        }
+
+        $booking->update(['status' => 'completed']);$booking->load(['user', 'room']);
+
+        return new BookingResource($booking);
     }
 }

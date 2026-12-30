@@ -12,7 +12,7 @@ class BookingApiTest extends TestCase
 {
     use RefreshDatabase;
 
-    private function createBooking(): Booking
+    private function createBooking(string $status = 'pending'): Booking
     {
         $user = User::factory()->create();
         $room = Room::create([
@@ -31,7 +31,7 @@ class BookingApiTest extends TestCase
             'end_time' => '16:00:00',
             'duration_hours' => 2,
             'total_price' => 150000,
-            'status' => 'pending',
+            'status' => $status,
             'notes' => 'Latihan band',
         ]);
     }
@@ -73,6 +73,13 @@ class BookingApiTest extends TestCase
             ->assertJsonPath('data.id', $booking->id)
             ->assertJsonPath('data.total_price', 150000)
             ->assertJsonPath('data.status', 'pending');
+    }
+
+    public function test_show_booking_returns_404_when_not_found(): void
+    {
+        $response = $this->getJson('/api/bookings/999999');
+
+        $response->assertStatus(404);
     }
 
     public function test_can_create_booking(): void
@@ -160,6 +167,26 @@ class BookingApiTest extends TestCase
         $response->assertStatus(200)
             ->assertJsonPath('data.duration_hours', 3)
             ->assertJsonPath('data.total_price', 225000)
+            ->assertJsonPath('data.status', 'completed');
+    }
+
+    public function test_can_cancel_booking(): void
+    {
+        $booking = $this->createBooking('pending');
+
+        $response = $this->postJson("/api/bookings/{$booking->id}/cancel");
+
+        $response->assertStatus(200)
+            ->assertJsonPath('data.status', 'cancelled');
+    }
+
+    public function test_can_complete_booking(): void
+    {
+        $booking = $this->createBooking('confirmed');
+
+        $response = $this->patchJson("/api/bookings/{$booking->id}/complete");
+
+        $response->assertStatus(200)
             ->assertJsonPath('data.status', 'completed');
     }
 

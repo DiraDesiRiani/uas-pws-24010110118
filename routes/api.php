@@ -11,3 +11,5 @@ Route::get('/user', function (Request $request) {
 
 Route::apiResource('rooms', RoomController::class);
 Route::apiResource('bookings', BookingController::class);
+Route::post('/bookings/{booking}/cancel', [BookingController::class, 'cancel'])->name('bookings.cancel');
+Route::patch('/bookings/{booking}/complete', [BookingController::class, 'complete'])->name('bookings.complete');
