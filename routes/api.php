@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\BookingController;
+use App\Http\Controllers\Api\EquipmentController;
 use App\Http\Controllers\Api\RoomController;
 use Illuminate\Support\Facades\Route;
 
@@ -13,6 +14,12 @@ Route::post('/logout', [AuthController::class, 'logout'])->middleware('auth:api'
 // R1: Rooms
 Route::apiResource('rooms', RoomController::class)->only(['index', 'show']);
 Route::apiResource('rooms', RoomController::class)
+    ->only(['store', 'update', 'destroy'])
+    ->middleware(['auth:api', 'can:manage-studio']);
+
+// R2: Resource Equipments (Zaki)
+Route::apiResource('equipments', EquipmentController::class)->only(['index', 'show']);
+Route::apiResource('equipments', EquipmentController::class)
     ->only(['store', 'update', 'destroy'])
     ->middleware(['auth:api', 'can:manage-studio']);
 

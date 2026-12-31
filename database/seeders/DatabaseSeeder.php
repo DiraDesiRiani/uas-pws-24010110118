@@ -17,7 +17,8 @@ class DatabaseSeeder extends Seeder
         $this->call([
             RoomSeeder::class,
             BookingSeeder::class,
-            UserSeeder::class
+            UserSeeder::class,
+            EquipmentSeeder::class
         ]);
     }
 }
